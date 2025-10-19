@@ -10,6 +10,8 @@ use App\Http\Requests\UpdateTaskRequest;
 use App\Http\Resources\TaskResource;
 use App\Jobs\UpdateUserAvailability;
 use App\Models\Task;
+use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -26,34 +28,45 @@ final class TaskController extends Controller
 
         // Filter by status
         if ($request->filled('status')) {
-            $query->where('status', $request->status);
+            /** @var string $status */
+            $status = $request->input('status');
+            $query->where('status', $status);
         }
 
         // Filter by assigned user
         if ($request->filled('assigned_to')) {
-            $query->where('assigned_to', $request->assigned_to);
+            /** @var int $assignedTo */
+            $assignedTo = $request->input('assigned_to');
+            $query->where('assigned_to', $assignedTo);
         }
 
         // Filter by due date
         if ($request->filled('due_date')) {
-            $query->whereDate('end_date', '<=', $request->due_date);
+            /** @var string $dueDate */
+            $dueDate = $request->input('due_date');
+            $query->whereDate('end_date', '<=', $dueDate);
         }
 
         // Search by title or description
         if ($request->filled('search')) {
-            $search = $request->search;
-            $query->where(function ($q) use ($search): void {
+            /** @var string $search */
+            $search = $request->input('search');
+            $query->where(function (Builder $q) use ($search): void {
                 $q->where('title', 'like', "%{$search}%")
                     ->orWhere('description', 'like', "%{$search}%");
             });
         }
 
         // Sort by created_at or due date
+        /** @var string $sortBy */
         $sortBy = $request->input('sort_by', 'created_at');
+        /** @var string $sortOrder */
         $sortOrder = $request->input('sort_order', 'desc');
         $query->orderBy($sortBy, $sortOrder);
 
-        $tasks = $query->paginate($request->input('per_page', 15));
+        /** @var int $perPage */
+        $perPage = $request->input('per_page', 15);
+        $tasks = $query->paginate($perPage);
 
         return TaskResource::collection($tasks);
     }
@@ -63,14 +76,19 @@ final class TaskController extends Controller
      */
     public function store(StoreTaskRequest $request): JsonResponse
     {
+        $validated = $request->validated();
+
+        /** @var User $user */
+        $user = $request->user();
+
         $task = Task::create([
-            'title' => $request->title,
-            'description' => $request->description,
-            'start_date' => $request->start_date,
-            'end_date' => $request->end_date,
-            'status' => $request->status,
-            'assigned_to' => $request->assigned_to,
-            'created_by' => $request->user()->id,
+            'title' => $validated['title'],
+            'description' => $validated['description'] ?? null,
+            'start_date' => $validated['start_date'],
+            'end_date' => $validated['end_date'],
+            'status' => $validated['status'],
+            'assigned_to' => $validated['assigned_to'],
+            'created_by' => $user->id,
         ]);
 
         // Dispatch job to update user availability
@@ -105,7 +123,10 @@ final class TaskController extends Controller
 
         // Dispatch job to update user availability if assignment or dates changed
         if ($request->has(['assigned_to', 'start_date', 'end_date'])) {
-            UpdateUserAvailability::dispatch($task->fresh());
+            $refreshedTask = $task->fresh();
+            if ($refreshedTask !== null) {
+                UpdateUserAvailability::dispatch($refreshedTask);
+            }
         }
 
         $task->load(['assignedUser', 'creator']);

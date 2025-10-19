@@ -8,6 +8,7 @@ use App\Models\UserAvailability;
 use Closure;
 use Illuminate\Contracts\Validation\DataAwareRule;
 use Illuminate\Contracts\Validation\ValidationRule;
+use Illuminate\Database\Eloquent\Builder;
 
 final class UserAvailableForTask implements DataAwareRule, ValidationRule
 {
@@ -53,11 +54,11 @@ final class UserAvailableForTask implements DataAwareRule, ValidationRule
         // Check if user has overlapping tasks
         $query = UserAvailability::query()
             ->where('user_id', $userId)
-            ->where(function ($q) use ($startDate, $endDate): void {
+            ->where(function (Builder $q) use ($startDate, $endDate): void {
                 // Check for any overlap
                 $q->whereBetween('start_date', [$startDate, $endDate])
                     ->orWhereBetween('end_date', [$startDate, $endDate])
-                    ->orWhere(function ($q) use ($startDate, $endDate): void {
+                    ->orWhere(function (Builder $q) use ($startDate, $endDate): void {
                         $q->where('start_date', '<=', $startDate)
                             ->where('end_date', '>=', $endDate);
                     });

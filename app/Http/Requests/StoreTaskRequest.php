@@ -14,7 +14,9 @@ final class StoreTaskRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        return $this->user()?->is_admin ?? false;
+        $user = $this->user();
+
+        return $user !== null && $user->is_admin;
     }
 
     /**

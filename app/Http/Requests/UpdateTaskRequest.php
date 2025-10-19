@@ -14,7 +14,9 @@ final class UpdateTaskRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        return $this->user()?->is_admin ?? false;
+        $user = $this->user();
+
+        return $user !== null && $user->is_admin;
     }
 
     /**
@@ -25,7 +27,7 @@ final class UpdateTaskRequest extends FormRequest
     public function rules(): array
     {
         $task = $this->route('task');
-        $taskId = $task instanceof \App\Models\Task ? $task->id : $task;
+        $taskId = $task instanceof \App\Models\Task ? $task->id : (is_numeric($task) ? (int) $task : null);
 
         return [
             'title' => ['sometimes', 'string', 'max:255'],

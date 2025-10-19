@@ -31,8 +31,8 @@ final class NotifyTaskAssignment implements ShouldQueue
             'task_title' => $this->task->title,
             'assigned_to' => $this->task->assigned_to,
             'assigned_user_name' => $this->task->assignedUser->name ?? 'Unknown',
-            'start_date' => $this->task->start_date->toDateString(),
-            'end_date' => $this->task->end_date->toDateString(),
+            'start_date' => $this->task->start_date,
+            'end_date' => $this->task->end_date,
         ]);
 
         // In a real application, you would:
