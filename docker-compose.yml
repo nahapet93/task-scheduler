@@ -1,0 +1,69 @@
+version: '3.8'
+
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: task-scheduler-app
+    restart: unless-stopped
+    working_dir: /var/www
+    volumes:
+      - ./:/var/www
+    networks:
+      - task-scheduler-network
+    ports:
+      - "8000:8000"
+    depends_on:
+      - db
+      - redis
+    command: sh -c "php artisan migrate:fresh --seed --force && php artisan serve --host=0.0.0.0 --port=8000"
+
+  db:
+    image: mysql:8.0
+    container_name: task-scheduler-db
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: task_scheduler
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_USER: laravel
+      MYSQL_PASSWORD: secret
+    ports:
+      - "3307:3306"
+    volumes:
+      - db_data:/var/lib/mysql
+    networks:
+      - task-scheduler-network
+
+  redis:
+    image: redis:alpine
+    container_name: task-scheduler-redis
+    restart: unless-stopped
+    ports:
+      - "6380:6379"
+    networks:
+      - task-scheduler-network
+
+  queue:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: task-scheduler-queue
+    restart: unless-stopped
+    working_dir: /var/www
+    volumes:
+      - ./:/var/www
+    networks:
+      - task-scheduler-network
+    depends_on:
+      - db
+      - redis
+    command: php artisan queue:work --sleep=3 --tries=3
+
+networks:
+  task-scheduler-network:
+    driver: bridge
+
+volumes:
+  db_data:
+    driver: local

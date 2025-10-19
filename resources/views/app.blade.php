@@ -3,14 +3,13 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
 
-    <title>Vue Laravel App</title>
+    <title>{{ config('app.name', 'Task Scheduler') }}</title>
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body>
-<div id="app"></div>
-
-<script type="module" src="{{ Vite::asset('resources/js/app.js') }}"></script>
+    <div id="app"></div>
 </body>
 </html>
