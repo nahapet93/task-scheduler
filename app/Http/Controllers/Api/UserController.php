@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api;
 
+use App\Actions\User\GetUsersAction;
+use App\Actions\User\GetUserWithTasksAction;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\UserResource;
 use App\Models\User;
@@ -15,12 +17,9 @@ final class UserController extends Controller
     /**
      * Display a listing of users (for task assignment dropdown).
      */
-    public function index(): AnonymousResourceCollection
+    public function index(GetUsersAction $action): AnonymousResourceCollection
     {
-        $users = User::query()
-            ->where('is_admin', false)
-            ->orderBy('name')
-            ->get();
+        $users = $action->execute();
 
         return UserResource::collection($users);
     }
@@ -28,9 +27,9 @@ final class UserController extends Controller
     /**
      * Display the specified user with their tasks.
      */
-    public function show(User $user): JsonResponse
+    public function show(User $user, GetUserWithTasksAction $action): JsonResponse
     {
-        $user->load(['assignedTasks', 'availability']);
+        $user = $action->execute($user);
 
         return response()->json([
             'user' => new UserResource($user),

@@ -24,6 +24,7 @@ return RectorConfig::configure()
         earlyReturn: true,
         strictBooleans: true,
     )
+    ->withImportNames()
     ->withPhpSets(
         php84: true,
     );

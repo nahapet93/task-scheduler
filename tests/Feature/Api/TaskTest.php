@@ -24,6 +24,30 @@ it('can list tasks', function (): void {
         ]);
 });
 
+it('non-admin user sees only assigned tasks', function (): void {
+    $user1 = User::factory()->create();
+    $user2 = User::factory()->create();
+    $admin = User::factory()->admin()->create();
+
+    // Create tasks assigned to different users
+    Task::factory()->count(3)->create(['assigned_to' => $user1->id]);
+    Task::factory()->count(2)->create(['assigned_to' => $user2->id]);
+
+    // User1 should see only their 3 tasks
+    $response = $this->actingAs($user1, 'sanctum')
+        ->getJson('/api/tasks');
+
+    $response->assertSuccessful()
+        ->assertJsonCount(3, 'data');
+
+    // Admin should see all 5 tasks
+    $response = $this->actingAs($admin, 'sanctum')
+        ->getJson('/api/tasks');
+
+    $response->assertSuccessful()
+        ->assertJsonCount(5, 'data');
+});
+
 it('admin can create a task', function (): void {
     $admin = User::factory()->admin()->create();
     $user = User::factory()->create();

@@ -29,7 +29,7 @@ final class UserAvailableForTask implements DataAwareRule, ValidationRule
     /**
      * Set the data under validation.
      *
-     * @param  array<string, mixed>  $data
+     * @param array<string, mixed>  $data
      */
     public function setData(array $data): static
     {

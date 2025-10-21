@@ -5,14 +5,45 @@ declare(strict_types=1);
 namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Notifications\DatabaseNotificationCollection;
+use Illuminate\Notifications\DatabaseNotification;
+use Laravel\Sanctum\PersonalAccessToken;
+use Database\Factories\UserFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
 
+/**
+ * @property int $id
+ * @property string $name
+ * @property string $email
+ * @property bool $is_admin
+ * @property Carbon|null $email_verified_at
+ * @property string $password
+ * @property string|null $remember_token
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
+ * @property-read Collection<int, Task> $assignedTasks
+ * @property-read Collection<int, UserAvailability> $availability
+ * @property-read Collection<int, Task> $createdTasks
+ * @property-read DatabaseNotificationCollection<int, DatabaseNotification> $notifications
+ * @property-read Collection<int, PersonalAccessToken> $tokens
+ *
+ * @method static UserFactory factory($count = null, $state = [])
+ * @method static Builder<static>|User newModelQuery()
+ * @method static Builder<static>|User newQuery()
+ * @method static Builder<static>|User query()
+ *
+ * @mixin \Eloquent
+ */
 final class User extends Authenticatable
 {
-    /** @use HasFactory<\Database\Factories\UserFactory> */
+    /** @use HasFactory<UserFactory> */
     use HasApiTokens, HasFactory, Notifiable;
 
     /**
@@ -40,9 +71,9 @@ final class User extends Authenticatable
     /**
      * Get the tasks assigned to this user.
      *
-     * @return \Illuminate\Database\Eloquent\Relations\HasMany<Task, $this>
+     * @return HasMany<Task, $this>
      */
-    public function assignedTasks(): \Illuminate\Database\Eloquent\Relations\HasMany
+    public function assignedTasks(): HasMany
     {
         return $this->hasMany(Task::class, 'assigned_to');
     }
@@ -50,9 +81,9 @@ final class User extends Authenticatable
     /**
      * Get the tasks created by this user.
      *
-     * @return \Illuminate\Database\Eloquent\Relations\HasMany<Task, $this>
+     * @return HasMany<Task, $this>
      */
-    public function createdTasks(): \Illuminate\Database\Eloquent\Relations\HasMany
+    public function createdTasks(): HasMany
     {
         return $this->hasMany(Task::class, 'created_by');
     }
@@ -60,9 +91,9 @@ final class User extends Authenticatable
     /**
      * Get the user's availability records.
      *
-     * @return \Illuminate\Database\Eloquent\Relations\HasMany<UserAvailability, $this>
+     * @return HasMany<UserAvailability, $this>
      */
-    public function availability(): \Illuminate\Database\Eloquent\Relations\HasMany
+    public function availability(): HasMany
     {
         return $this->hasMany(UserAvailability::class);
     }

@@ -4,6 +4,10 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api;
 
+use App\Actions\Auth\CreateTokenAction;
+use App\Actions\Auth\LoginUserAction;
+use App\Actions\Auth\LogoutUserAction;
+use App\Actions\Auth\RegisterUserAction;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\LoginRequest;
 use App\Http\Requests\RegisterRequest;
@@ -11,29 +15,27 @@ use App\Http\Resources\UserResource;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Hash;
 
 final class AuthController extends Controller
 {
     /**
      * Register a new user.
      */
-    public function register(RegisterRequest $request): JsonResponse
-    {
+    public function register(
+        RegisterRequest $request,
+        RegisterUserAction $registerAction,
+        CreateTokenAction $createTokenAction
+    ): JsonResponse {
         $validated = $request->validated();
 
-        /** @var string $password */
-        $password = $validated['password'];
-
-        $user = User::create([
+        $user = $registerAction->execute([
             'name' => $validated['name'],
             'email' => $validated['email'],
-            'password' => Hash::make($password),
+            'password' => $validated['password'],
             'is_admin' => false,
         ]);
 
-        $token = $user->createToken('auth-token')->plainTextToken;
+        $token = $createTokenAction->execute($user);
 
         return response()->json([
             'user' => new UserResource($user),
@@ -45,17 +47,13 @@ final class AuthController extends Controller
     /**
      * Login a user.
      */
-    public function login(LoginRequest $request): JsonResponse
-    {
-        if (! Auth::attempt($request->only('email', 'password'))) {
-            return response()->json([
-                'message' => 'Invalid credentials',
-            ], 401);
-        }
-
-        /** @var User $user */
-        $user = Auth::user();
-        $token = $user->createToken('auth-token')->plainTextToken;
+    public function login(
+        LoginRequest $request,
+        LoginUserAction $loginAction,
+        CreateTokenAction $createTokenAction
+    ): JsonResponse {
+        $user = $loginAction->execute($request->only('email', 'password'));
+        $token = $createTokenAction->execute($user);
 
         return response()->json([
             'user' => new UserResource($user),
@@ -67,11 +65,11 @@ final class AuthController extends Controller
     /**
      * Logout the authenticated user.
      */
-    public function logout(Request $request): JsonResponse
+    public function logout(Request $request, LogoutUserAction $logoutAction): JsonResponse
     {
         /** @var User $user */
         $user = $request->user();
-        $user->currentAccessToken()->delete();
+        $logoutAction->execute($user);
 
         return response()->json([
             'message' => 'Logout successful',
