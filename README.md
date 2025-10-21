@@ -36,7 +36,7 @@ A lightweight internal task scheduling tool where managers can create and assign
 
 ## Setup Instructions
 
-### Option 1: Using Docker (Recommended)
+### Option 1: Using Docker
 
 1. **Clone the repository**
    ```bash

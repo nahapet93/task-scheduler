@@ -1,47 +1,60 @@
-FROM php:8.4-fpm
+# Stage 1: Build frontend assets
+FROM node:20 as node_builder
 
-# Set working directory
-WORKDIR /var/www
+WORKDIR /var/www/html
+
+COPY package*.json ./
+RUN npm install
+
+COPY . .
+RUN npm run build
+
+# Stage 2: Build PHP image
+FROM php:8.4-fpm-alpine
+
+WORKDIR /var/www/html
 
 # Install system dependencies
-RUN apt-get update && apt-get install -y \
-    git \
+RUN apk add --no-cache \
+    bash \
     curl \
     libpng-dev \
-    libonig-dev \
+    libzip-dev \
+    jpeg-dev \
+    freetype-dev \
+    libjpeg-turbo-dev \
+    oniguruma-dev \
     libxml2-dev \
     zip \
     unzip \
-    nodejs \
-    npm
-
-# Clear cache
-RUN apt-get clean && rm -rf /var/lib/apt/lists/*
+    nginx
 
 # Install PHP extensions
-RUN docker-php-ext-install pdo_mysql mbstring exif pcntl bcmath gd
+RUN docker-php-ext-configure gd --with-freetype --with-jpeg \
+    && docker-php-ext-install -j$(nproc) \
+    gd \
+    pdo_mysql \
+    mbstring \
+    exif \
+    pcntl \
+    bcmath \
+    zip \
+    opcache
 
-# Install Redis extension
-RUN pecl install redis && docker-php-ext-enable redis
-
-# Get latest Composer
+# Install Composer
 COPY --from=composer:latest /usr/bin/composer /usr/bin/composer
 
 # Copy application files
-COPY . /var/www
+COPY --chown=www-data:www-data . .
+
+# Copy built assets from the node_builder stage
+COPY --from=node_builder /var/www/html/public /var/www/html/public
 
 # Set permissions
-RUN chown -R www-data:www-data /var/www \
-    && chmod -R 755 /var/www/storage \
-    && chmod -R 755 /var/www/bootstrap/cache
+RUN chown -R www-data:www-data /var/www/html/storage /var/www/html/bootstrap/cache \
+    && chmod -R 775 /var/www/html/storage /var/www/html/bootstrap/cache
 
-# Install PHP dependencies
-RUN composer install --no-dev --optimize-autoloader --no-interaction
+# Expose port for PHP-FPM
+EXPOSE 9000
 
-# Install NPM dependencies and build frontend
-RUN npm install && npm run build
-
-# Expose port 8000
-EXPOSE 8000
-
-CMD ["php", "artisan", "serve", "--host=0.0.0.0", "--port=8000"]
+CMD ["php-fpm"]
